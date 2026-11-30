@@ -13,15 +13,15 @@ This script is derived from the [original guide](https://github.com/tailscale-de
 
    chmod +x ./*.sh  && ./install.sh
 
-   sudo /opt/tailscale/tailscale up --qr
+   run0 /opt/tailscale/tailscale up --qr
    ```
 > [!TIP]
-> Run `sudo /opt/tailscale/tailscale set --operator=$USER` once to be able to run `tailscale` commands without sudo.
+> Run `run0 /opt/tailscale/tailscale set --operator=$USER` once to be able to run `tailscale` commands without sudo.
 
 ## Updating Tailscale
 
 Tailscale should be able to update itself now! Try running
-`sudo tailscale update`, and if that works, `tailscale set --auto-update`.
+`run0 /opt/tailscale/tailscale update`, and if that works, `tailscale set --auto-update`.
 
 ## Uninstalling Tailscale
 ```zsh
@@ -32,7 +32,7 @@ Tailscale should be able to update itself now! Try running
 
 - `sudo tailscale` : `sudo: tailscale: command not found`
   This happens because root account uses a different PATH compared to normal user shells.
-  If you need to use it with sudo, run `sudo /opt/tailscale/tailscale`
+  If you need to use it with sudo, run `run0 /opt/tailscale/tailscale`
    
 
 ## How it works

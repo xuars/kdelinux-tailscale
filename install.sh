@@ -22,58 +22,62 @@ tar xzf tailscale.tgz
 tar_dir="$(echo ${tarball} | cut -d. -f1-3)"
 test -d $tar_dir
 
-
 echo "Installing..."
 
+run0 sh << EOROOT
+
+set -eu
+
 # Create binaries directory
-if [[ ! -d /opt/tailscale ]];then
-  sudo mkdir -p /opt/tailscale
+if [ ! -d /opt/tailscale ];then
+  mkdir -p /opt/tailscale
 fi
 
 # Install binaries
-sudo cp -rf $tar_dir/tailscale /opt/tailscale/tailscale
-sudo cp -rf $tar_dir/tailscaled /opt/tailscale/tailscaled
+cp -rf "$tar_dir/tailscale" /opt/tailscale/tailscale
+cp -rf "$tar_dir/tailscaled" /opt/tailscale/tailscaled
 
 # Add binaries to PATH
-echo 'export PATH=$PATH:/opt/tailscale' | sudo tee /etc/profile.d/70-tailscale-path.sh > /dev/null
+echo 'export PATH=\$PATH:/opt/tailscale' | tee /etc/profile.d/70-tailscale-path.sh > /dev/null
 
 # Copy the service file
-sudo cp -f $tar_dir/systemd/tailscaled.service /etc/systemd/system/tailscaled.service
+cp -f "$tar_dir/systemd/tailscaled.service" /etc/systemd/system/tailscaled.service
 
 # Copy the defaults file
-if [[ ! -f /etc/default/tailscaled ]]; then
-  sudo cp -f $tar_dir/systemd/tailscaled.defaults /etc/default/tailscaled
+if [ ! -f /etc/default/tailscaled ]; then
+  cp -f "$tar_dir/systemd/tailscaled.defaults" /etc/default/tailscaled
 fi
 
 # Add an override file with updated paths for binaries
-if [[ ! -d /etc/systemd/system/tailscaled.service.d ]];then
-  sudo mkdir -p /etc/systemd/system/tailscaled.service.d
+if [ ! -d /etc/systemd/system/tailscaled.service.d ];then
+  mkdir -p /etc/systemd/system/tailscaled.service.d
 fi
-cat << 'EOF' | sudo tee /etc/systemd/system/tailscaled.service.d/override.conf > /dev/null
+cat << 'EOF' | tee /etc/systemd/system/tailscaled.service.d/override.conf > /dev/null
 [Service]
 ExecStartPre=
 ExecStartPre=/opt/tailscale/tailscaled --cleanup
 ExecStart=
-ExecStart=/opt/tailscale/tailscaled --state=/var/lib/tailscale/tailscaled.state --socket=/run/tailscale/tailscaled.sock --port=${PORT} $FLAGS
+ExecStart=/opt/tailscale/tailscaled --state=/var/lib/tailscale/tailscaled.state --socket=/run/tailscale/tailscaled.sock --port=\${PORT} \$FLAGS
 ExecStopPost=
 ExecStopPost=/opt/tailscale/tailscaled --cleanup
 EOF
 
 echo "Done."
 
-# Return to the original directory
-popd > /dev/null
-
 echo "Cleaning downladed artifacts..."
 rm -rf "${dir}"
 
 echo "Enabling (and starting) Tailscale service..."
 # Reload systemd for the new services
-sudo systemctl daemon-reload
-sudo systemctl enable --now tailscaled &>/dev/null || echo "ERROR: Could not enable tailscaled service" && exit 1
+systemctl daemon-reload
+systemctl enable --now tailscaled
 
 echo "Done."
 
+EOROOT
+
+# Return to the original directory
+popd > /dev/null
 
 echo "Tailscale is installed and running but the binaries are not in your path yet."
 echo "Restart your system to complete the installation"
